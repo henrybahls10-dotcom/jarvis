@@ -1,0 +1,83 @@
+ <!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. - Assistente Virtual</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="background-grid"></div>
+
+    <header>
+        <div class="logo">J.A.R.V.I.S<span>.</span></div>
+        <div class="system-status">
+            <span class="status-dot"></span>
+            SISTEMA ONLINE
+        </div>
+    </header>
+
+    <main>
+        <section class="main-interface">
+
+            <div class="system-info">
+                <p>STARK INDUSTRIES // PERSONAL AI</p>
+                <h1>ASSISTENTE VIRTUAL</h1>
+                <p id="status">AGUARDANDO COMANDO...</p>
+            </div>
+
+            <div class="reactor-container">
+                <div class="reactor-ring ring-one"></div>
+                <div class="reactor-ring ring-two"></div>
+                <div class="reactor-ring ring-three"></div>
+                <div class="reactor-ring ring-four"></div>
+
+                <div class="reactor-core">
+                    <div class="core-inner">
+                        <span>J</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="voice-controls">
+                <button id="micButton" class="mic-button">
+                    🎙
+                </button>
+                <p>CLIQUE PARA FALAR COM JARVIS</p>
+            </div>
+
+        </section>
+
+        <section class="chat-panel">
+            <div class="chat-header">
+                <span>TERMINAL DE COMUNICAÇÃO</span>
+                <span class="online">● ONLINE</span>
+            </div>
+
+            <div id="chatMessages" class="chat-messages">
+                <div class="message jarvis-message">
+                    <strong>J.A.R.V.I.S.</strong>
+                    <p>Olá! Sistemas inicializados. Como posso ajudá-lo?</p>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input
+                    type="text"
+                    id="userInput"
+                    placeholder="Digite seu comando..."
+                    autocomplete="off"
+                >
+                <button id="sendButton">➤</button>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        OPENJARVIS SYSTEMS © 2026 | ALL SYSTEMS OPERATIONAL
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
