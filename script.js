@@ -9,13 +9,38 @@ const volumeControl = document.getElementById("volumeControl");
 const backgroundMusic = document.getElementById("backgroundMusic");
 const configApiButton = document.getElementById("configApiButton");
 
-if (configApiButton) {
-    configApiButton.addEventListener("click", () => {
+// Altere aqui se o arquivo na pasta assets tiver outro nome
+const CAMINHO_MUSICA = "assets/back-in-black.mp3";
+
+if (backgroundMusic) {
+    if (!backgroundMusic.getAttribute("src") || backgroundMusic.getAttribute("src") === "assets/jarvis-background.mp3") {
+        backgroundMusic.src = CAMINHO_MUSICA;
+    }
+
+    backgroundMusic.addEventListener("error", () => {
+        if (musicButton) {
+            musicButton.textContent = "♫ ÁUDIO NÃO ENCONTRADO";
+        }
         adicionarMensagem(
             "J.A.R.V.I.S.",
-            "Modo gratuito por comandos ativado: não é preciso pagar nem inserir chave de API.",
+            `Não consegui carregar o áudio em "${backgroundMusic.currentSrc || backgroundMusic.src}". Confira o nome exato do arquivo MP3 dentro da pasta assets.`,
             "jarvis"
         );
+    });
+}
+
+// Configura a chave da OpenAI (ChatGPT) apenas no seu navegador
+if (configApiButton) {
+    configApiButton.addEventListener("click", () => {
+        const atual = localStorage.getItem("jarvis_openai_key") || "";
+        const novaChave = prompt(
+            "Cole sua chave da OpenAI / ChatGPT (geralmente começa com sk-... e fica salva somente neste navegador):",
+            atual
+        );
+        if (novaChave !== null) {
+            localStorage.setItem("jarvis_openai_key", novaChave.trim());
+            adicionarMensagem("J.A.R.V.I.S.", "Chave da OpenAI (ChatGPT) salva neste navegador.", "jarvis");
+        }
     });
 }
 
@@ -36,16 +61,67 @@ function falar(texto) {
     window.speechSynthesis.speak(utterance);
 }
 
-function responderPorComandos(entrada) {
+async function perguntarParaIA(pergunta) {
+    const apiKey = (localStorage.getItem("jarvis_openai_key") || "").trim();
+    if (!apiKey) {
+        return "Nenhuma chave do ChatGPT configurada. Clique em 'CONFIGURAR IA' no topo para colar sua chave, ou use comandos como 'abrir youtube', 'como está o dia hoje' ou 'notícias'.";
+    }
+
+    const hojeStr = new Date().toLocaleDateString("pt-BR", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+    });
+
+    try {
+        const resposta = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+                model: "gpt-4o-mini",
+                messages: [
+                    {
+                        role: "system",
+                        content: `Você é o J.A.R.V.I.S., um assistente em português claro, educado e direto. Data de hoje: ${hojeStr}. Responda de forma objetiva em poucas frases.`
+                    },
+                    {
+                        role: "user",
+                        content: pergunta
+                    }
+                ]
+            })
+        });
+
+        const data = await resposta.json();
+
+        if (!resposta.ok) {
+            const detalhe = data?.error?.message || `Erro HTTP ${resposta.status}`;
+            return `A API da OpenAI retornou um aviso: ${detalhe}`;
+        }
+
+        const texto = data?.choices?.[0]?.message?.content;
+        return texto || "A API respondeu sem texto. Tente reformular a pergunta.";
+    } catch (erro) {
+        console.error(erro);
+        return "Falha de rede ao conectar com a OpenAI. Verifique sua conexão ou se algo bloqueou a requisição.";
+    }
+}
+
+async function responderComando(entrada) {
     const texto = entrada.trim();
     const normalizado = texto.toLowerCase();
 
-    // 1. Abrir YouTube ou pesquisar no YouTube
+    // 1. Abrir YouTube
     if (normalizado.includes("abrir youtube") || normalizado.includes("abre o youtube")) {
         window.open("https://www.youtube.com", "_blank", "noopener,noreferrer");
         return "Abrindo o YouTube.";
     }
 
+    // 2. Pesquisar no YouTube
     if (normalizado.startsWith("pesquisar no youtube ") || normalizado.startsWith("tocar ")) {
         const termo = normalizado.startsWith("pesquisar no youtube ")
             ? texto.slice("pesquisar no youtube ".length)
@@ -58,27 +134,36 @@ function responderPorComandos(entrada) {
         return `Buscando "${termo}" no YouTube.`;
     }
 
-    // 2. Como está o dia / clima / data / hora
+    // 3. Como está o dia hoje / clima / data
     if (
         normalizado.includes("como está o dia") ||
         normalizado.includes("como esta o dia") ||
+        normalizado.includes("dia de hoje") ||
         normalizado.includes("tempo hoje") ||
         normalizado.includes("clima hoje")
     ) {
-        window.open("https://www.google.com/search?q=previsao+do+tempo+hoje", "_blank", "noopener,noreferrer");
-        return "Abrindo a previsão do tempo de hoje para você acompanhar os detalhes.";
-    }
-
-    if (normalizado.includes("que dia é hoje") || normalizado.includes("data de hoje")) {
         const dataHoje = new Date().toLocaleDateString("pt-BR", {
             weekday: "long",
             day: "2-digit",
             month: "long",
             year: "numeric"
         });
-        return `Hoje é ${dataHoje}.`;
+        window.open("https://www.google.com/search?q=previsao+do+tempo+hoje", "_blank", "noopener,noreferrer");
+        return `Hoje é ${dataHoje}. Abri a previsão do tempo para você conferir o clima atualizado.`;
     }
 
+    // 4. Notícias
+    if (
+        normalizado.includes("noticia") ||
+        normalizado.includes("notícia") ||
+        normalizado.includes("noticias") ||
+        normalizado.includes("notícias")
+    ) {
+        window.open("https://g1.globo.com/", "_blank", "noopener,noreferrer");
+        return "Abrindo o portal de notícias para você acompanhar os destaques de hoje.";
+    }
+
+    // 5. Hora atual
     if (normalizado.includes("que horas") || normalizado.includes("hora")) {
         const agora = new Date().toLocaleTimeString("pt-BR", {
             hour: "2-digit",
@@ -87,34 +172,18 @@ function responderPorComandos(entrada) {
         return `Agora são ${agora}.`;
     }
 
-    // 3. Notícias
-    if (normalizado.includes("noticia") || normalizado.includes("notícia") || normalizado.includes("noticias") || normalizado.includes("notícias")) {
-        window.open("https://g1.globo.com/", "_blank", "noopener,noreferrer");
-        return "Abrindo o portal de notícias G1 para você ver os destaques de hoje.";
-    }
-
-    // 4. Comandos disponíveis / ajuda
-    if (normalizado.includes("o que você faz") || normalizado.includes("ajuda") || normalizado.includes("comandos")) {
-        return "Posso abrir o YouTube, pesquisar no YouTube ou no Google, mostrar a previsão do tempo, abrir notícias e informar a data ou a hora.";
-    }
-
-    // 5. Fallback para qualquer outra pergunta: pesquisa no Google sem exigir API paga
-    window.open(
-        `https://www.google.com/search?q=${encodeURIComponent(texto)}`,
-        "_blank",
-        "noopener,noreferrer"
-    );
-    return `Não tenho IA paga conectada, então abri uma busca no Google sobre "${texto}".`;
+    // 6. Perguntas abertas vão para o ChatGPT (OpenAI)
+    return await perguntarParaIA(texto);
 }
 
-function processarComando(entrada) {
+async function processarComando(entrada) {
     const texto = entrada.trim();
     if (!texto) return;
 
     adicionarMensagem("VOCÊ", texto, "user");
     statusEl.textContent = "PROCESSANDO...";
 
-    const resposta = responderPorComandos(texto);
+    const resposta = await responderComando(texto);
 
     adicionarMensagem("J.A.R.V.I.S.", resposta, "jarvis");
     falar(resposta);
@@ -135,10 +204,20 @@ if (backgroundMusic && volumeControl && musicButton) {
     volumeControl.addEventListener("input", () => {
         backgroundMusic.volume = Number(volumeControl.value);
     });
-    musicButton.addEventListener("click", () => {
+
+    musicButton.addEventListener("click", async () => {
         if (backgroundMusic.paused) {
-            backgroundMusic.play().catch(() => {});
-            musicButton.textContent = "♫ PAUSAR MÚSICA";
+            try {
+                await backgroundMusic.play();
+                musicButton.textContent = "♫ PAUSAR MÚSICA";
+            } catch (err) {
+                console.error(err);
+                adicionarMensagem(
+                    "J.A.R.V.I.S.",
+                    "Não foi possível iniciar a música. Verifique se o arquivo MP3 está na pasta assets com o nome correto.",
+                    "jarvis"
+                );
+            }
         } else {
             backgroundMusic.pause();
             musicButton.textContent = "♫ LIGAR MÚSICA";
