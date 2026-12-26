@@ -9,18 +9,15 @@ const volumeControl = document.getElementById("volumeControl");
 const backgroundMusic = document.getElementById("backgroundMusic");
 const configApiButton = document.getElementById("configApiButton");
 
-// Salva a chave apenas no seu navegador (nunca vai para o GitHub)
-configApiButton.addEventListener("click", () => {
-    const atual = localStorage.getItem("jarvis_gemini_key") || "";
-    const novaChave = prompt(
-        "Cole sua chave da Gemini API (ela fica salva somente neste navegador):",
-        atual
-    );
-    if (novaChave !== null) {
-        localStorage.setItem("jarvis_gemini_key", novaChave.trim());
-        adicionarMensagem("J.A.R.V.I.S.", "Configuração de IA atualizada neste navegador.", "jarvis");
-    }
-});
+if (configApiButton) {
+    configApiButton.addEventListener("click", () => {
+        adicionarMensagem(
+            "J.A.R.V.I.S.",
+            "Modo gratuito por comandos ativado: não é preciso pagar nem inserir chave de API.",
+            "jarvis"
+        );
+    });
+}
 
 function adicionarMensagem(remetente, texto, tipo) {
     const div = document.createElement("div");
@@ -39,99 +36,119 @@ function falar(texto) {
     window.speechSynthesis.speak(utterance);
 }
 
-async function perguntarParaIA(pergunta) {
-    const apiKey = localStorage.getItem("jarvis_gemini_key");
-    if (!apiKey) {
-        return "Para responder perguntas abertas, clique em 'CONFIGURAR IA' no topo e adicione sua chave da API do Gemini.";
+function responderPorComandos(entrada) {
+    const texto = entrada.trim();
+    const normalizado = texto.toLowerCase();
+
+    // 1. Abrir YouTube ou pesquisar no YouTube
+    if (normalizado.includes("abrir youtube") || normalizado.includes("abre o youtube")) {
+        window.open("https://www.youtube.com", "_blank", "noopener,noreferrer");
+        return "Abrindo o YouTube.";
     }
 
-    try {
-        const resposta = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-            {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    contents: [{
-                        parts: [{
-                            text: `Você é o J.A.R.V.I.S., um assistente em português claro, educado e direto. Responda em poucas frases: ${pergunta}`
-                        }]
-                    }]
-                })
-            }
+    if (normalizado.startsWith("pesquisar no youtube ") || normalizado.startsWith("tocar ")) {
+        const termo = normalizado.startsWith("pesquisar no youtube ")
+            ? texto.slice("pesquisar no youtube ".length)
+            : texto.slice("tocar ".length);
+        window.open(
+            `https://www.youtube.com/results?search_query=${encodeURIComponent(termo)}`,
+            "_blank",
+            "noopener,noreferrer"
         );
-
-        const data = await resposta.json();
-        const texto = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        return texto || "Não consegui gerar uma resposta agora.";
-    } catch (erro) {
-        console.error(erro);
-        return "Ocorreu um erro ao conectar com a inteligência artificial.";
+        return `Buscando "${termo}" no YouTube.`;
     }
+
+    // 2. Como está o dia / clima / data / hora
+    if (
+        normalizado.includes("como está o dia") ||
+        normalizado.includes("como esta o dia") ||
+        normalizado.includes("tempo hoje") ||
+        normalizado.includes("clima hoje")
+    ) {
+        window.open("https://www.google.com/search?q=previsao+do+tempo+hoje", "_blank", "noopener,noreferrer");
+        return "Abrindo a previsão do tempo de hoje para você acompanhar os detalhes.";
+    }
+
+    if (normalizado.includes("que dia é hoje") || normalizado.includes("data de hoje")) {
+        const dataHoje = new Date().toLocaleDateString("pt-BR", {
+            weekday: "long",
+            day: "2-digit",
+            month: "long",
+            year: "numeric"
+        });
+        return `Hoje é ${dataHoje}.`;
+    }
+
+    if (normalizado.includes("que horas") || normalizado.includes("hora")) {
+        const agora = new Date().toLocaleTimeString("pt-BR", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+        return `Agora são ${agora}.`;
+    }
+
+    // 3. Notícias
+    if (normalizado.includes("noticia") || normalizado.includes("notícia") || normalizado.includes("noticias") || normalizado.includes("notícias")) {
+        window.open("https://g1.globo.com/", "_blank", "noopener,noreferrer");
+        return "Abrindo o portal de notícias G1 para você ver os destaques de hoje.";
+    }
+
+    // 4. Comandos disponíveis / ajuda
+    if (normalizado.includes("o que você faz") || normalizado.includes("ajuda") || normalizado.includes("comandos")) {
+        return "Posso abrir o YouTube, pesquisar no YouTube ou no Google, mostrar a previsão do tempo, abrir notícias e informar a data ou a hora.";
+    }
+
+    // 5. Fallback para qualquer outra pergunta: pesquisa no Google sem exigir API paga
+    window.open(
+        `https://www.google.com/search?q=${encodeURIComponent(texto)}`,
+        "_blank",
+        "noopener,noreferrer"
+    );
+    return `Não tenho IA paga conectada, então abri uma busca no Google sobre "${texto}".`;
 }
 
-async function processarComando(entrada) {
+function processarComando(entrada) {
     const texto = entrada.trim();
     if (!texto) return;
 
-    const normalizado = texto.toLowerCase();
     adicionarMensagem("VOCÊ", texto, "user");
     statusEl.textContent = "PROCESSANDO...";
 
-    let resposta = "";
-
-    // Comandos diretos
-    if (normalizado.includes("abrir youtube") || normalizado.includes("abre o youtube")) {
-        window.open("https://www.youtube.com", "_blank", "noopener,noreferrer");
-        resposta = "Abrindo o YouTube.";
-    } else if (normalizado.startsWith("pesquisar no youtube ")) {
-        const busca = encodeURIComponent(texto.slice("pesquisar no youtube ".length));
-        window.open(`https://www.youtube.com/results?search_query=${busca}`, "_blank", "noopener,noreferrer");
-        resposta = "Abrindo os resultados no YouTube.";
-    } else if (normalizado.startsWith("pesquisar ")) {
-        const busca = encodeURIComponent(texto.slice("pesquisar ".length));
-        window.open(`https://www.google.com/search?q=${busca}`, "_blank", "noopener,noreferrer");
-        resposta = "Pesquisando no Google.";
-    } else if (normalizado.includes("que horas") || normalizado.includes("hora")) {
-        const agora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-        resposta = `Agora são ${agora}.`;
-    } else {
-        // Perguntas abertas vão para a IA
-        resposta = await perguntarParaIA(texto);
-    }
+    const resposta = responderPorComandos(texto);
 
     adicionarMensagem("J.A.R.V.I.S.", resposta, "jarvis");
     falar(resposta);
     statusEl.textContent = "SISTEMA EM ESPERA";
 }
 
-// Envio por texto
-chatForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const valor = textInput.value;
-    textInput.value = "";
-    processarComando(valor);
-});
+if (chatForm && textInput) {
+    chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const valor = textInput.value;
+        textInput.value = "";
+        processarComando(valor);
+    });
+}
 
-// Controle de música
-backgroundMusic.volume = Number(volumeControl.value);
-volumeControl.addEventListener("input", () => {
+if (backgroundMusic && volumeControl && musicButton) {
     backgroundMusic.volume = Number(volumeControl.value);
-});
-musicButton.addEventListener("click", () => {
-    if (backgroundMusic.paused) {
-        backgroundMusic.play().catch(() => {});
-        musicButton.textContent = "♫ PAUSAR MÚSICA";
-    } else {
-        backgroundMusic.pause();
-        musicButton.textContent = "♫ LIGAR MÚSICA";
-    }
-});
+    volumeControl.addEventListener("input", () => {
+        backgroundMusic.volume = Number(volumeControl.value);
+    });
+    musicButton.addEventListener("click", () => {
+        if (backgroundMusic.paused) {
+            backgroundMusic.play().catch(() => {});
+            musicButton.textContent = "♫ PAUSAR MÚSICA";
+        } else {
+            backgroundMusic.pause();
+            musicButton.textContent = "♫ LIGAR MÚSICA";
+        }
+    });
+}
 
-// Reconhecimento de voz (Web Speech API)
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-if (SpeechRecognition) {
+if (SpeechRecognition && micButton) {
     const recognition = new SpeechRecognition();
     recognition.lang = "pt-BR";
     recognition.interimResults = false;
@@ -158,6 +175,6 @@ if (SpeechRecognition) {
         micStatus.textContent = "ERRO NO MICROFONE - TENTE NOVAMENTE";
         statusEl.textContent = "SISTEMA EM ESPERA";
     };
-} else {
+} else if (micStatus) {
     micStatus.textContent = "NAVEGADOR SEM SUPORTE A VOZ (USE O CAMPO DE TEXTO)";
 }
