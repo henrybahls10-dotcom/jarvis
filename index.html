@@ -12,9 +12,12 @@
 
     <header>
         <div class="logo">J.A.R.V.I.S<span>.</span></div>
-        <div class="system-status">
-            <span class="status-dot"></span>
-            SISTEMA ONLINE
+        <div class="header-actions">
+            <button id="configApiButton" class="config-btn">⚙ CONFIGURAR IA</button>
+            <div class="system-status">
+                <span class="status-dot"></span>
+                SISTEMA ONLINE
+            </div>
         </div>
     </header>
 
@@ -24,7 +27,7 @@
             <div class="system-info">
                 <p>STARK INDUSTRIES // PERSONAL AI</p>
                 <h1>J.A.R.V.I.S.</h1>
-                <p id="status">AGUARDANDO ATIVAÇÃO</p>
+                <p id="status">SISTEMA EM ESPERA</p>
             </div>
 
             <div class="reactor-container">
@@ -39,22 +42,17 @@
             </div>
 
             <div class="voice-controls">
-                <button id="micButton" class="mic-button">
+                <button id="micButton" class="mic-button" title="Ativar voz">
                     🎙
                 </button>
                 <p id="micStatus">ATIVAR RECONHECIMENTO DE VOZ</p>
-                <p class="wake-info">DIGA "JARVIS" PARA INICIAR UM COMANDO</p>
+                <p class="wake-info">CLIQUE NO MICROFONE OU DIGITE UM COMANDO ABAIXO</p>
             </div>
 
             <div class="music-controls">
                 <button id="musicButton">♫ LIGAR MÚSICA</button>
                 <label for="volumeControl">VOLUME</label>
-                <input id="volumeControl"
-                       type="range"
-                       min="0"
-                       max="1"
-                       step="0.05"
-                       value="0.25">
+                <input id="volumeControl" type="range" min="0" max="1" step="0.05" value="0.25">
             </div>
 
         </section>
@@ -71,12 +69,15 @@
                     <p>Sistemas inicializados. Estou aguardando sua ativação.</p>
                 </div>
             </div>
+
+            <form id="chatForm" class="chat-input-area">
+                <input id="textInput" type="text" placeholder="Digite um comando ou pergunta (ex: abrir youtube)..." autocomplete="off">
+                <button type="submit">ENVIAR</button>
+            </form>
         </section>
     </main>
 
-    <audio id="backgroundMusic"
-           src="assets/jarvis-background.mp3"
-           loop></audio>
+    <audio id="backgroundMusic" src="assets/jarvis-background.mp3" loop></audio>
 
     <footer>
         OPENJARVIS SYSTEMS © 2026 | ALL SYSTEMS OPERATIONAL
